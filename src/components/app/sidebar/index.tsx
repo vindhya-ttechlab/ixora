@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,13 +19,92 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/src/components/ui/collapsible";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, LayoutDashboard, CalendarDays, FilePlus, CheckCircle, Wallet, ClipboardCheck, IndianRupee } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-import { SIDE_BAR_LINKS } from "@/src/constants/app";
+import { fetchSidebarLinks } from "@/src/lib/api/sidebar/sidebar.api";
+import { SidebarLink } from "@/src/schema/api/sidebar";
 import Image from "next/image";
+
+// Icon mapping from string to lucide-react component
+const iconMap: Record<string, React.ComponentType<any>> = {
+  LayoutDashboard,
+  CalendarDays,
+  FilePlus,
+  CheckCircle,
+  Wallet,
+  ClipboardCheck,
+  IndianRupee,
+};
 
 
 export function AppSidebar() {
+  const router = useRouter();
+  const [links, setLinks] = useState<SidebarLink[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const getIconComponent = (iconName?: string) => {
+    if (!iconName) return null;
+    const IconComponent = iconMap[iconName];
+    return IconComponent ? <IconComponent /> : null;
+  };
+
+  useEffect(() => {
+    const loadSidebarLinks = async () => {
+      try {
+        setIsLoading(true);
+        
+        // Check if token exists before making request
+        const token = typeof window !== 'undefined' 
+          ? localStorage.getItem("userdetails") 
+          : null;
+        
+        if (!token) {
+          console.warn("No token found - cannot fetch sidebar links");
+          setError("Authentication required - Please login again");
+          setLinks([]);
+          return;
+        }
+        
+        // Validate token format (JWT should have 3 parts separated by dots)
+        const tokenParts = token.split('.');
+        if (tokenParts.length !== 3) {
+          console.error("Invalid token format - expected JWT with 3 parts, got:", tokenParts.length);
+          setError("Invalid authentication token - Please login again");
+          setLinks([]);
+          return;
+        }
+        
+        console.log("Fetching sidebar links with token (length:", token.length + ")");
+        const data = await fetchSidebarLinks();
+        console.log("Sidebar links fetched successfully:", data);
+        setLinks(data);
+        setError(null);
+      } catch (err: any) {
+        console.error("Error loading sidebar links:", err);
+        console.error("Error details:", {
+          status: err.response?.status,
+          data: err.response?.data,
+          message: err.message
+        });
+        
+        if (err.response?.status === 403) {
+          setError("Access forbidden - Please check your permissions");
+        } else if (err.response?.status === 401) {
+          setError("Authentication required - Please login again");
+        } else {
+          setError("Failed to load menu items");
+        }
+        setLinks([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadSidebarLinks();
+  }, []);
+
   return (
     <Sidebar>
       <SidebarHeader className="border-b">
@@ -43,8 +123,13 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {SIDE_BAR_LINKS.map((item) => {
-                if (item.items) {
+              {isLoading ? (
+                <div className="text-sm text-gray-500">Loading...</div>
+              ) : error ? (
+                <div className="text-sm text-red-500">{error}</div>
+              ) : (
+                links.map((item) => {
+                if (item.children && item.children.length > 0) {
                   return (
                     <Collapsible
                       key={item.label}
@@ -55,17 +140,24 @@ export function AppSidebar() {
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label}>
-                            {item.icon && <item.icon />}
+                            {getIconComponent(item.icon)}
                             <span>{item.label}</span>
                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <SidebarMenuSub>
-                            {item.items.map((subItem) => (
+                            {item.children.map((subItem) => (
                               <SidebarMenuSubItem key={subItem.label}>
                                 <SidebarMenuSubButton asChild>
-                                  <a href={subItem.href}>
+                                  <a 
+                                    href={subItem.path}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      router.push(subItem.path);
+                                    }}
+                                  >
+                                    {getIconComponent(subItem.icon)}
                                     <span>{subItem.label}</span>
                                   </a>
                                 </SidebarMenuSubButton>
@@ -81,14 +173,21 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.label}>
                     <SidebarMenuButton asChild tooltip={item.label}>
-                      <a href={item.href}>
-                        {item.icon && <item.icon />}
+                      <a 
+                        href={item.path}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          router.push(item.path);
+                        }}
+                      >
+                        {getIconComponent(item.icon)}
                         <span>{item.label}</span>
                       </a>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
-              })}
+              })
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -1,12 +1,12 @@
 export const getAccessToken = () =>
     typeof window !== 'undefined'
-        ? localStorage.getItem("access_token")
+        ? localStorage.getItem("userdetails")
         : null;
 
 export const setAccessToken = (token:string) => {
-    localStorage.setItem("access_token",token);
+    localStorage.setItem("userdetails",token);
 }
 
 export const removeAccessToken = () => {
-    localStorage.removeItem("access_token");
+    localStorage.removeItem("userdetails");
 }
