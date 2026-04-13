@@ -26,3 +26,10 @@ export function getLeaveTabs(isAdmin: boolean) {
     { label: "Leave History", value: "history" },
   ]
 }
+
+export const API_ENDPOINTS = {
+  API: "/api",
+  LEAVE_TYPE: "/leave-type",
+  LEAVES: "/leaves",
+  APPRAISAL: "/appraisal",
+};

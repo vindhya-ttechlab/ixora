@@ -23,7 +23,7 @@ import { ChevronRight, LayoutDashboard, CalendarDays, FilePlus, CheckCircle, Wal
 import { useRouter } from "next/navigation";
 
 import { fetchSidebarLinks } from "@/src/lib/api/sidebar/sidebar.api";
-import { SidebarLink } from "@/src/schema/api/sidebar";
+import { SidebarLink } from "@/src/types/ui/sidebar.types";
 import Image from "next/image";
 
 // Icon mapping from string to lucide-react component

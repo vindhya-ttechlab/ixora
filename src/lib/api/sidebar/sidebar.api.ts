@@ -1,10 +1,10 @@
 import { api } from "@/src/lib/http/api";
-import { SidebarLink } from "@/src/schema/api/sidebar";
+import { SidebarLink } from "@/src/types/ui/sidebar.types";
 
 
 export async function fetchSidebarLinks(): Promise<SidebarLink[]> {
   try {
-    const response = await api.get("/users/menu-items/side-bar");
+    const response = await api.get(process.env.NEXT_PUBLIC_API_BASE_URL + "/users/menu-items/current-user");
     // Backend returns { data: [...], message: "..." }
     return response.data.data || [];
   } catch (error: any) {
